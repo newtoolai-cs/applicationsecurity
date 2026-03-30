@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secret Messages</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wa-bg: #eae6df;
+    --wa-chat-bg: #efeae2;
+    --wa-header: #075e54;
+    --wa-header-light: #128c7e;
+    --wa-green-out: #d9fdd3;
+    --wa-white-in: #ffffff;
+    --wa-text: #111b21;
+    --wa-meta: #667781;
+    --wa-deleted: #8696a0;
+    --wa-blue-check: #53bdeb;
+    --wa-link: #027eb5;
+    --wa-shadow: rgba(0,0,0,0.08);
+    --wa-wallpaper: #efeae2;
+    --reveal-glow: rgba(37, 211, 102, 0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: #111b21;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .phone-frame {
+    width: 100%;
+    max-width: 420px;
+    height: 100vh;
+    max-height: 860px;
+    background: var(--wa-chat-bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 80px rgba(0,0,0,0.4);
+  }
+
+  /* Wallpaper pattern */
+  .phone-frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9b99a' fill-opacity='0.08'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.6;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Header */
+  .wa-header {
+    background: var(--wa-header);
+    color: white;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 10;
+    min-height: 60px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+
+  .wa-header .back-arrow {
+    font-size: 20px;
+    cursor: pointer;
+    opacity: 0.9;
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #e8a0bf, #d4739d);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  .contact-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .contact-name {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .contact-status {
+    font-size: 12px;
+    opacity: 0.8;
+    margin-top: 1px;
+  }
+
+  .header-icons {
+    display: flex;
+    gap: 20px;
+    font-size: 18px;
+    opacity: 0.9;
+  }
+
+  /* Date pill */
+  .date-pill-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 12px 0 4px;
+    z-index: 1;
+    position: relative;
+  }
+
+  .date-pill {
+    background: #e1ddd4;
+    color: var(--wa-meta);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px var(--wa-shadow);
+  }
+
+  /* Encryption notice */
+  .encryption-notice {
+    text-align: center;
+    padding: 8px 40px 12px;
+    z-index: 1;
+    position: relative;
+  }
+
+  .encryption-notice span {
+    background: #fdf4c5;
+    color: #54534b;
+    font-size: 11.5px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    display: inline-block;
+    line-height: 1.35;
+  }
+
+  /* Chat area */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    z-index: 1;
+    position: relative;
+    scroll-behavior: smooth;
+  }
+
+  .chat-area::-webkit-scrollbar { width: 5px; }
+  .chat-area::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 10px; }
+
+  /* Message bubbles */
+  .message {
+    max-width: 82%;
+    padding: 6px 8px 6px 9px;
+    border-radius: 8px;
+    position: relative;
+    line-height: 1.35;
+    font-size: 14.2px;
+    color: var(--wa-text);
+    animation: slideUp 0.3s ease-out both;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.06);
+  }
+
+  .message.incoming {
+    background: var(--wa-white-in);
+    align-self: flex-start;
+    border-top-left-radius: 0;
+  }
+
+  .message.outgoing {
+    background: var(--wa-green-out);
+    align-self: flex-end;
+    border-top-right-radius: 0;
+  }
+
+  .message .text {
+    display: inline;
+  }
+
+  .message .meta {
+    float: right;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 8px;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--wa-meta);
+    white-space: nowrap;
+  }
+
+  .meta .checks {
+    color: var(--wa-blue-check);
+    font-size: 14px;
+    letter-spacing: -4px;
+    margin-right: 2px;
+  }
+
+  /* Deleted / Hidden state */
+  .message.hidden-msg {
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .message.hidden-msg .deleted-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--wa-deleted);
+    font-style: italic;
+    font-size: 13.5px;
+  }
+
+  .message.hidden-msg .deleted-label .ban-icon {
+    width: 16px;
+    height: 16px;
+    opacity: 0.6;
+  }
+
+  .message.hidden-msg .real-content {
+    display: none;
+  }
+
+  /* Revealed state */
+  .message.hidden-msg.revealed {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 2px var(--reveal-glow), 0 4px 20px var(--reveal-glow);
+  }
+
+  .message.hidden-msg.revealed .deleted-label {
+    display: none;
+  }
+
+  .message.hidden-msg.revealed .real-content {
+    display: inline;
+    animation: fadeReveal 0.5s ease-out;
+  }
+
+  @keyframes fadeReveal {
+    0% { opacity: 0; filter: blur(8px); }
+    100% { opacity: 1; filter: blur(0); }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Emoji messages */
+  .message .emoji-big {
+    font-size: 28px;
+  }
+
+  /* Tap hint */
+  .tap-hint {
+    text-align: center;
+    padding: 10px 0 6px;
+    z-index: 1;
+    position: relative;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .tap-hint span {
+    font-size: 12px;
+    color: var(--wa-meta);
+    background: rgba(255,255,255,0.7);
+    padding: 4px 14px;
+    border-radius: 12px;
+    backdrop-filter: blur(4px);
+    letter-spacing: 0.02em;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  /* Bottom bar */
+  .wa-bottom {
+    background: #f0f0f0;
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+  }
+
+  .input-bar {
+    flex: 1;
+    background: white;
+    border-radius: 24px;
+    padding: 9px 16px;
+    font-size: 14px;
+    color: var(--wa-meta);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+
+  .input-bar .input-text {
+    flex: 1;
+    font-size: 15px;
+    color: #bbb;
+  }
+
+  .input-icons {
+    display: flex;
+    gap: 14px;
+    font-size: 18px;
+    color: var(--wa-meta);
+  }
+
+  .mic-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--wa-header-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  /* Reveal all button */
+  .reveal-all-wrap {
+    text-align: center;
+    padding: 8px 0 4px;
+    z-index: 1;
+    position: relative;
+  }
+
+  .reveal-all-btn {
+    background: linear-gradient(135deg, #075e54, #128c7e);
+    color: white;
+    border: none;
+    padding: 8px 24px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    box-shadow: 0 2px 12px rgba(7, 94, 84, 0.3);
+    transition: all 0.3s ease;
+  }
+
+  .reveal-all-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(7, 94, 84, 0.4);
+  }
+
+  .reveal-all-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* Confetti */
+  .confetti-piece {
+    position: fixed;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 999;
+    animation: confettiFall 2.5s ease-out forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translateY(100vh) rotate(720deg) scale(0.3); }
+  }
+
+  /* Hearts float */
+  .float-heart {
+    position: fixed;
+    font-size: 22px;
+    pointer-events: none;
+    z-index: 999;
+    animation: floatUp 2s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.5); }
+    50% { opacity: 1; transform: translateY(-40vh) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-70vh) scale(0.8); }
+  }
+
+  /* Responsive */
+  @media (max-width: 440px) {
+    .phone-frame {
+      max-height: 100vh;
+      border-radius: 0;
+    }
+  }
+
+  @media (min-width: 441px) {
+    .phone-frame {
+      border-radius: 16px;
+      margin: 16px 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <!-- Header -->
+  <div class="wa-header">
+    <div class="back-arrow">‹</div>
+    <div class="avatar">💕</div>
+    <div class="contact-info">
+      <div class="contact-name">My Love ♡</div>
+      <div class="contact-status">online</div>
+    </div>
+    <div class="header-icons">
+      <span>📹</span>
+      <span>📞</span>
+      <span>⋮</span>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div class="chat-area" id="chatArea">
+
+    <div class="date-pill-wrap">
+      <div class="date-pill">November 1, 2021</div>
+    </div>
+
+    <div class="encryption-notice">
+      <span>🔒 Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.</span>
+    </div>
+
+    <div class="tap-hint">
+      <span>✨ Tap hidden messages to reveal secrets ✨</span>
+    </div>
+
+    <!-- Message 1 - Hidden incoming -->
+    <div class="message incoming hidden-msg" style="animation-delay:0.1s" onclick="revealMessage(this)">
+      <div class="deleted-label">
+        <svg class="ban-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+        This message was deleted
+      </div>
+      <span class="real-content">I can't stop thinking about the first time we met... my heart still skips a beat 💓</span>
+      <span class="meta">6:22 PM</span>
+    </div>
+
+    <!-- Message 2 - Hidden incoming -->
+    <div class="message incoming hidden-msg" style="animation-delay:0.15s" onclick="revealMessage(this)">
+      <div class="deleted-label">
+        <svg class="ban-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+        This message was deleted
+      </div>
+      <span class="real-content">You're the reason I believe in forever ✨</span>
+      <span class="meta">6:22 PM</span>
+    </div>
+
+    <!-- Message 3 - Hidden incoming -->
+    <div class="message incoming hidden-msg" style="animation-delay:0.2s" onclick="revealMessage(this)">
+      <div class="deleted-label">
+        <svg class="ban-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+        This message was deleted
+      </div>
+      <span class="real-content">Every love song makes sense now that I have you 🎶</span>
+      <span class="meta">6:22 PM</span>
+    </div>
+
+    <!-- Visible outgoing -->
+    <div class="message outgoing" style="animation-delay:0.25s">
+      <span class="text">Ok? <span class="emoji-big">😍</span></span>
+      <span class="meta"><span class="checks">✓✓</span> 6:30 PM</span>
+    </div>
+
+    <!-- Message 4 - Hidden outgoing -->
+    <div class="message outgoing hidden-msg" style="animation-delay:0.3s" onclick="revealMessage(this)">
+      <div class="deleted-label">
+        <svg class="ban-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+        This message was deleted
+      </div>
+      <span class="real-content">I deleted this so you wouldn't know how much I miss you right now 🫣</span>
+      <span class="meta"><span class="checks">✓✓</span> 6:31 PM</span>
+    </div>
+
+    <!-- Message 5 - Hidden incoming -->
+    <div class="message incoming hidden-msg" style="animation-delay:0.35s" onclick="revealMessage(this)">
+      <div class="deleted-label">
+        <svg class="ban-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+        This message was deleted
+      </div>
+      <span class="real-content">My biggest flex? Being loved by you 👑</span>
+      <span class="meta">6:23 PM</span>
+    </div>
+
+    <!-- Message 6 - Hidden incoming -->
+    <div class="message incoming hidden-msg" style="animation-delay:0.4s" onclick="revealMessage(this)">
+      <div class="deleted-label">
+        <svg class="ban-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+        This message was deleted
+      </div>
+      <span class="real-content">If I could rearrange the alphabet, I'd put U and I together... okay that was cheesy 🧀💕</span>
+      <span class="meta">6:23 PM</span>
+    </div>
+
+    <!-- Message 7 - Hidden outgoing -->
+    <div class="message outgoing hidden-msg" style="animation-delay:0.45s" onclick="revealMessage(this)">
+      <div class="deleted-label">
+        <svg class="ban-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+        This message was deleted
+      </div>
+      <span class="real-content">Home is not a place. Home is you. 🏠❤️</span>
+      <span class="meta"><span class="checks">✓✓</span> 6:32 PM</span>
+    </div>
+
+    <!-- Message 8 - Hidden incoming -->
+    <div class="message incoming hidden-msg" style="animation-delay:0.5s" onclick="revealMessage(this)">
+      <div class="deleted-label">
+        <svg class="ban-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+        This message was deleted
+      </div>
+      <span class="real-content">I was going to play it cool but... I love you. There. I said it. 🥺💘</span>
+      <span class="meta">6:33 PM</span>
+    </div>
+
+    <!-- Message 9 - Hidden outgoing -->
+    <div class="message outgoing hidden-msg" style="animation-delay:0.55s" onclick="revealMessage(this)">
+      <div class="deleted-label">
+        <svg class="ban-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+        This message was deleted
+      </div>
+      <span class="real-content">You make my worst days feel like the best ones 🌅</span>
+      <span class="meta"><span class="checks">✓✓</span> 6:34 PM</span>
+    </div>
+
+    <!-- Reveal all button -->
+    <div class="reveal-all-wrap">
+      <button class="reveal-all-btn" onclick="revealAll()">💌 Reveal all secrets</button>
+    </div>
+
+  </div>
+
+  <!-- Bottom bar -->
+  <div class="wa-bottom">
+    <div class="input-bar">
+      <span>😊</span>
+      <span class="input-text">Type a message</span>
+      <div class="input-icons">
+        <span>📎</span>
+        <span>📷</span>
+      </div>
+    </div>
+    <div class="mic-btn">🎤</div>
+  </div>
+</div>
+
+<script>
+  function revealMessage(el) {
+    if (el.classList.contains('revealed')) return;
+    el.classList.add('revealed');
+    spawnHearts(el);
+    checkAllRevealed();
+  }
+
+  function revealAll() {
+    const msgs = document.querySelectorAll('.hidden-msg:not(.revealed)');
+    msgs.forEach((msg, i) => {
+      setTimeout(() => {
+        msg.classList.add('revealed');
+        spawnHearts(msg);
+      }, i * 200);
+    });
+    setTimeout(() => {
+      launchConfetti();
+      checkAllRevealed();
+    }, msgs.length * 200 + 100);
+  }
+
+  function spawnHearts(el) {
+    const rect = el.getBoundingClientRect();
+    const hearts = ['❤️', '💕', '💗', '💖', '✨', '🥰'];
+    for (let i = 0; i < 3; i++) {
+      const heart = document.createElement('div');
+      heart.className = 'float-heart';
+      heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+      heart.style.left = (rect.left + Math.random() * rect.width) + 'px';
+      heart.style.top = rect.top + 'px';
+      heart.style.animationDuration = (1.5 + Math.random()) + 's';
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 2500);
+    }
+  }
+
+  function launchConfetti() {
+    const colors = ['#ff6b81', '#ff4757', '#ffa502', '#ff6348', '#ff7979', '#e84393', '#fd79a8', '#a29bfe', '#74b9ff'];
+    for (let i = 0; i < 50; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.top = '-10px';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDelay = Math.random() * 0.8 + 's';
+      piece.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+      piece.style.width = (6 + Math.random() * 6) + 'px';
+      piece.style.height = (6 + Math.random() * 6) + 'px';
+      piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), 4000);
+    }
+  }
+
+  function checkAllRevealed() {
+    const remaining = document.querySelectorAll('.hidden-msg:not(.revealed)');
+    if (remaining.length === 0) {
+      const btn = document.querySelector('.reveal-all-btn');
+      if (btn) {
+        btn.textContent = '💝 All secrets revealed!';
+        btn.style.background = 'linear-gradient(135deg, #e84393, #fd79a8)';
+        btn.style.pointerEvents = 'none';
+      }
+    }
+  }
+</script>
+
+</body>
+</html>
